@@ -77,6 +77,9 @@ export function DashboardPage() {
   const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
     const endpoints = [
       "/api/products",
       "/api/inventory",
@@ -252,8 +255,9 @@ export function DashboardPage() {
           <button
             className="ops-button ops-button-light"
             onClick={refresh}
+            disabled={loading}
           >
-            ↻ Refresh
+            {loading ? "Refreshing..." : "↻ Refresh"}
           </button>
         }
       />
@@ -528,6 +532,9 @@ export function InventoryPage() {
   const pageSize = 8;
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
     try {
       const [inventoryResponse, productResponse] = await Promise.all([
         apiClient.get("/api/inventory"),
@@ -731,8 +738,8 @@ export function InventoryPage() {
         description="Monitor stock levels, identify risks, and manage inventory records."
         action={
           <div className="ops-header-actions">
-            <button className="ops-button ops-button-light" onClick={load}>
-              ↻ Refresh
+            <button className="ops-button ops-button-light" onClick={load} disabled={loading}>
+              {loading ? "Refreshing..." : "↻ Refresh"}
             </button>
             <button
               className="ops-button ops-button-primary"
@@ -1037,6 +1044,9 @@ function TransactionPage({ type }) {
   const [success, setSuccess] = useState("");
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
     try {
       const [recordResponse, productResponse] = await Promise.all([
         apiClient.get(endpoint),
@@ -1217,8 +1227,9 @@ function TransactionPage({ type }) {
           <button
             className="ops-button ops-button-light"
             onClick={load}
+            disabled={loading}
           >
-            ↻ Refresh
+            {loading ? "Refreshing..." : "↻ Refresh"}
           </button>
         }
       />
