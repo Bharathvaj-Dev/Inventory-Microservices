@@ -60,7 +60,16 @@ export default function ProductManagement() {
     return () => window.clearTimeout(initialLoad);
   }, [loadProducts]);
 
-  const categories = useMemo(() => [...new Set(products.map((item) => categoryName(item.category)).filter(Boolean))].sort(), [products]);
+  const categories = [
+    "Electronics",
+    "Computers & Laptops",
+    "Mobiles & Accessories",
+    "Home Appliances",
+    "Clothing",
+    "Grocery",
+    "Furniture",
+    "Sports & Fitness",
+  ];
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -179,7 +188,7 @@ export default function ProductManagement() {
         <form className="pm-form" onSubmit={handleSubmit}>
           <label>Product name *<input name="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required maxLength={120} placeholder="e.g. Wireless keyboard" /></label>
           <label>Description<input name="description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={500} placeholder="Short product description" /></label>
-          <label>Category<input name="category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} maxLength={80} placeholder="e.g. Electronics" list="pm-category-options" /><datalist id="pm-category-options">{categories.map((category) => <option key={category} value={category} />)}</datalist></label>
+          <label>Category *<select name="category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} required><option value="">Select a category</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
           <label>Price (₹) *<input name="price" type="number" min="0.01" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required placeholder="0.00" /></label>
           <label>Quantity *<input name="quantity" type="number" min="0" step="1" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} required placeholder="0" /></label>
           <div className="pm-form-actions"><button type="submit" className="pm-button pm-button-primary" disabled={saving}>{saving ? "Saving..." : editingId === null ? "+ Add product" : "Save changes"}</button>{editingId !== null && <button type="button" className="pm-button pm-button-outline" onClick={resetForm} disabled={saving}>Discard</button>}</div>
