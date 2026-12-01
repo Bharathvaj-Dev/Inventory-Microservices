@@ -39,6 +39,9 @@ export default function ProductManagement() {
   const [success, setSuccess] = useState("");
 
   const loadProducts = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
     try {
       const response = await apiClient.get("/api/products");
       setProducts(Array.isArray(response.data) ? response.data : []);
@@ -161,7 +164,7 @@ export default function ProductManagement() {
     <main className="pm-page">
       <header className="pm-heading">
         <div><span className="pm-eyebrow">CATALOGUE MANAGEMENT</span><h1>Products</h1><p>Manage your product catalogue, pricing and stock availability.</p></div>
-        <button type="button" className="pm-button pm-button-outline" onClick={loadProducts} disabled={loading}>↻ Refresh</button>
+        <button type="button" className="pm-button pm-button-outline" onClick={loadProducts} disabled={loading}>{loading ? "Refreshing..." : "↻ Refresh"}</button>
       </header>
 
       <section className="pm-summary" aria-label="Product summary">
