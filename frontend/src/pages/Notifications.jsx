@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import apiClient from "../api/apiClient";
 import "./Notifications.css";
 
@@ -23,28 +23,58 @@ export default function Notifications() {
   const [filter, setFilter] = useState("ALL");
   const [actionId, setActionId] = useState(null);
   const [markingAll, setMarkingAll] = useState(false);
+  const requestInFlight = useRef(false);
+  const activeRequest = useRef(null);
 
   const fetchNotifications = useCallback(async (showRefresh = false) => {
+    // Avoid overlapping polling, manual refresh, and post-action fetches.
+    if (requestInFlight.current) return;
+
+    requestInFlight.current = true;
+    const controller = new AbortController();
+    activeRequest.current = controller;
     if (showRefresh) setRefreshing(true);
+
     try {
-      const response = await apiClient.get("/api/notifications");
-      setNotifications(Array.isArray(response.data) ? response.data : []);
-      setError("");
+      const response = await apiClient.get("/api/notifications", {
+        signal: controller.signal,
+      });
+      if (!controller.signal.aborted) {
+        setNotifications(Array.isArray(response.data) ? response.data : []);
+        setError("");
+      }
     } catch (err) {
-      console.error(err);
-      setError("Unable to load notifications. Please check the API Gateway and try again.");
+      if (!controller.signal.aborted && err.code !== "ERR_CANCELED") {
+        console.error(err);
+        setError("Unable to load notifications. Please check the API Gateway and try again.");
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (activeRequest.current === controller) {
+        activeRequest.current = null;
+        requestInFlight.current = false;
+      }
+      if (!controller.signal.aborted) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    const initialLoad = window.setTimeout(() => { void fetchNotifications(); }, 0);
-    const intervalId = window.setInterval(() => { void fetchNotifications(); }, 10000);
+    let stopped = false;
+    let timer;
+
+    const poll = async () => {
+      await fetchNotifications();
+      // Wait for completion before scheduling the next poll.
+      if (!stopped) timer = window.setTimeout(poll, 10000);
+    };
+
+    void poll();
     return () => {
-      window.clearTimeout(initialLoad);
-      window.clearInterval(intervalId);
+      stopped = true;
+      window.clearTimeout(timer);
+      activeRequest.current?.abort();
     };
   }, [fetchNotifications]);
 
