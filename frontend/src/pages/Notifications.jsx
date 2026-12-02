@@ -74,7 +74,10 @@ export default function Notifications() {
     return () => {
       stopped = true;
       window.clearTimeout(timer);
-      activeRequest.current?.abort();
+      const pendingRequest = activeRequest.current;
+      activeRequest.current = null;
+      requestInFlight.current = false;
+      pendingRequest?.abort();
     };
   }, [fetchNotifications]);
 
