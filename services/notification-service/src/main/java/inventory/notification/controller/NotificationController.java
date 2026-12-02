@@ -32,6 +32,14 @@ public class NotificationController {
                 notificationService.getAllNotifications());
     }
 
+    @PatchMapping("/read-all")
+    @Operation(summary = "Mark all notifications as read")
+    @ApiResponse(responseCode = "200", description = "All unread notifications marked as read")
+    public ResponseEntity<Integer> markAllAsRead() {
+        return ResponseEntity.ok(
+                notificationService.markAllAsRead());
+    }
+
     @PatchMapping("/{id}/read")
     @Operation(summary = "Mark notification as read", description = "Marks the specified notification as read")
     @ApiResponse(responseCode = "200", description = "Notification marked as read")

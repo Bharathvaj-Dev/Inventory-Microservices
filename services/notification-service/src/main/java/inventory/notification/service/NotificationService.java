@@ -1,4 +1,3 @@
-
 package inventory.notification.service;
 
 import java.util.List;
@@ -29,6 +28,11 @@ public class NotificationService {
 
         alert.setIsRead(true);
         return alertRepository.save(alert);
+    }
+
+    @Transactional
+    public int markAllAsRead() {
+        return alertRepository.markAllAsRead();
     }
 
     @Transactional
