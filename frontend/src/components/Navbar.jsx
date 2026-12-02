@@ -17,21 +17,37 @@ export default function Navbar() {
   useEffect(() => {
     let active = true;
     let timer;
+    const controller = new AbortController();
+
     const poll = async () => {
       try {
-        const response = await apiClient.get("/api/notifications", { timeout: 5000 });
+        // Use the shared API timeout instead of the previous 5-second limit.
+        const response = await apiClient.get("/api/notifications", {
+          signal: controller.signal,
+        });
         if (active) {
           const items = Array.isArray(response.data) ? response.data : [];
           setUnreadCount(items.filter((item) => !item.isRead).length);
         }
       } catch (error) {
-        if (active) console.warn("Notification count unavailable:", error.response?.status ?? error.code);
+        if (active && error.code !== "ERR_CANCELED") {
+          console.warn(
+            "Notification count unavailable:",
+            error.response?.status ?? error.code
+          );
+        }
       } finally {
+        // Schedule the next poll only after this request has completed.
         if (active) timer = setTimeout(poll, 10000);
       }
     };
-    poll();
-    return () => { active = false; clearTimeout(timer); };
+
+    void poll();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, []);
 
   return <aside className="app-sidebar">
