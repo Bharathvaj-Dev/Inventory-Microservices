@@ -81,8 +81,29 @@ export default function ArchitectureDashboard() {
   const fetchHealth = useCallback(async (initial = false) => {
     if (initial) setLoading(true);
     try {
-      const response = await apiClient.get("/gateway/actuator/health", { timeout: 120000 });
-      setHealth(response.data);
+      const [gatewayResult, ...serviceResults] = await Promise.allSettled([
+        apiClient.get("/gateway/actuator/health", { timeout: 15000 }),
+        ...SERVICES.map((service) =>
+          apiClient.get(`/gateway/health/${service.key.replace("-service", "")}`, { timeout: 15000 })
+        ),
+      ]);
+
+      if (gatewayResult.status === "rejected") {
+        throw gatewayResult.reason;
+      }
+
+      const serviceHealth = Object.fromEntries(
+        SERVICES.map((service, index) => [
+          service.key,
+          {
+            status: serviceResults[index].status === "fulfilled"
+              ? serviceResults[index].value.data?.status || "UNKNOWN"
+              : "UNKNOWN",
+          },
+        ])
+      );
+
+      setHealth({ ...gatewayResult.value.data, services: serviceHealth });
       setError("");
       setLastChecked(new Date());
     } catch (err) {
@@ -409,7 +430,7 @@ export default function ArchitectureDashboard() {
         <div>
           <h3>Health and data monitoring</h3>
           <p>
-            Service status comes from <code>/gateway/actuator/health</code>, queue counts from
+            Gateway status comes from <code>/gateway/actuator/health</code>; individual service status is checked through <code>/gateway/health/*</code>. Queue counts come from
             <code> /api/admin/queue-stats</code>, and activity from <code>/api/purchases</code>
             and <code>/api/sales</code>. Dashboard data refreshes every 30 seconds.
           </p>
