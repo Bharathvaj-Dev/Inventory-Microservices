@@ -1042,6 +1042,7 @@ function TransactionPage({ type }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [pendingSale, setPendingSale] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -1077,6 +1078,58 @@ function TransactionPage({ type }) {
     }, 0);
     return () => window.clearTimeout(initialLoad);
   }, [load]);
+
+  useEffect(() => {
+    if (isPurchase || !pendingSale) return undefined;
+
+    let cancelled = false;
+    let timer;
+    let attempts = 0;
+    const maxAttempts = 20;
+
+    const checkSaleHistory = async () => {
+      attempts += 1;
+
+      try {
+        const response = await apiClient.get(endpoint);
+        const nextRecords = Array.isArray(response.data) ? response.data : [];
+
+        if (cancelled) return;
+        setRecords(nextRecords);
+
+        const completedSale = nextRecords.find(
+          (item) => item.sagaId === pendingSale.sagaId
+        );
+
+        if (completedSale) {
+          setSuccess(`Sale #${completedSale.saleId} completed and added to history.`);
+          setPendingSale(null);
+          return;
+        }
+      } catch {
+        // Retry while the asynchronous stock-reservation saga is running.
+      }
+
+      if (cancelled) return;
+
+      if (attempts >= maxAttempts) {
+        setSuccess(
+          `No completed sale record appeared yet for saga ${pendingSale.sagaId}. The request may still be processing or may have failed; check stock availability and refresh history.`
+        );
+        setPendingSale(null);
+        return;
+      }
+
+      timer = window.setTimeout(checkSaleHistory, 1000);
+    };
+
+    void checkSaleHistory();
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [endpoint, isPurchase, pendingSale]);
 
   const productById = new Map(
     products.map((product) => [String(product.id), product])
@@ -1194,9 +1247,16 @@ function TransactionPage({ type }) {
       if (isPurchase) {
         await load();
       } else {
-        window.setTimeout(() => {
-          void load();
-        }, 1800);
+        const responseText = typeof response.data === "string" ? response.data : "";
+        const sagaId = responseText.match(/Saga ID:\s*([a-f0-9-]+)/i)?.[1];
+
+        if (sagaId) {
+          setSuccess(`Sale request accepted. Tracking saga ${sagaId}...`);
+          setPendingSale({ sagaId });
+        } else {
+          setSuccess("Sale request accepted. Stock reservation is processing asynchronously. Refresh history to check its status.");
+          await load();
+        }
       }
     } catch (err) {
       setError(
@@ -1235,6 +1295,11 @@ function TransactionPage({ type }) {
       />
 
       <Notice error={error} success={success} />
+      {!isPurchase && pendingSale && (
+        <p className="ops-notice ops-success" role="status">
+          Checking for completed sale (Saga ID: {pendingSale.sagaId})...
+        </p>
+      )}
 
       <div className="ops-metric-grid ops-purchase-metrics">
         <Metric label={isPurchase ? "Total purchases" : "Total sales"} value={loading ? "—" : records.length} detail="Transactions recorded" icon={isPurchase ? "↓" : "↗"} />
