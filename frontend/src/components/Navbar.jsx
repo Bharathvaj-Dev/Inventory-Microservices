@@ -20,21 +20,27 @@ export default function Navbar() {
 
     let active = true;
     let timer;
+    let controller;
     const poll = async () => {
+      controller = new AbortController();
       try {
-        const response = await apiClient.get("/api/notifications");
+        const response = await apiClient.get("/api/notifications", {
+          signal: controller.signal,
+        });
         if (active) {
           const items = Array.isArray(response.data) ? response.data : [];
           setUnreadCount(items.filter((item) => !item.isRead).length);
         }
       } catch (error) {
-        if (active) console.warn("Notification count unavailable:", error.response?.status ?? error.code);
+        if (active && error.code !== "ERR_CANCELED") {
+          console.warn("Notification count unavailable:", error.response?.status ?? error.code);
+        }
       } finally {
         if (active) timer = setTimeout(poll, 15000);
       }
     };
     poll();
-    return () => { active = false; clearTimeout(timer); };
+    return () => { active = false; clearTimeout(timer); controller?.abort(); };
   }, [location.pathname]);
 
   return <aside className="app-sidebar">
