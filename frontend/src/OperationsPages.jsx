@@ -1106,7 +1106,7 @@ function TransactionPage({ type }) {
           setPendingSale(null);
           return;
         }
-      } catch (err) {
+      } catch {
         // Retry while the asynchronous stock-reservation saga is running.
       }
 
