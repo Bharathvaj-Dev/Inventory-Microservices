@@ -41,6 +41,41 @@ spring:
             - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin, RETAIN_UNIQUE
 
           routes:
+            - id: product-health
+              uri: ${PRODUCT_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/health/product
+              filters:
+                - SetPath=/actuator/health
+
+            - id: inventory-health
+              uri: ${INVENTORY_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/health/inventory
+              filters:
+                - SetPath=/actuator/health
+
+            - id: purchase-health
+              uri: ${PURCHASE_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/health/purchase
+              filters:
+                - SetPath=/actuator/health
+
+            - id: sale-health
+              uri: ${SALE_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/health/sale
+              filters:
+                - SetPath=/actuator/health
+
+            - id: notification-health
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/health/notification
+              filters:
+                - SetPath=/actuator/health
+
             - id: product-service
               uri: ${PRODUCT_SERVICE_URL:http://localhost:8081}
               predicates:
