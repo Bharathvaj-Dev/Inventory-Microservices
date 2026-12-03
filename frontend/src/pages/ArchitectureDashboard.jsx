@@ -81,7 +81,7 @@ export default function ArchitectureDashboard() {
   const fetchHealth = useCallback(async (initial = false) => {
     if (initial) setLoading(true);
     try {
-      const response = await apiClient.get("/gateway/health", { timeout: 120000 });
+      const response = await apiClient.get("/gateway/actuator/health", { timeout: 120000 });
       setHealth(response.data);
       setError("");
       setLastChecked(new Date());
@@ -409,7 +409,7 @@ export default function ArchitectureDashboard() {
         <div>
           <h3>Health and data monitoring</h3>
           <p>
-            Service status comes from <code>/gateway/health</code>, queue counts from
+            Service status comes from <code>/gateway/actuator/health</code>, queue counts from
             <code> /api/admin/queue-stats</code>, and activity from <code>/api/purchases</code>
             and <code>/api/sales</code>. Dashboard data refreshes every 30 seconds.
           </p>
