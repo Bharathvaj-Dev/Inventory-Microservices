@@ -40,11 +40,19 @@ export default function Notifications() {
   }, []);
 
   useEffect(() => {
-    const initialLoad = window.setTimeout(() => { void fetchNotifications(); }, 0);
-    const intervalId = window.setInterval(() => { void fetchNotifications(); }, 10000);
+    let active = true;
+    let timer;
+
+    const poll = async () => {
+      await fetchNotifications();
+      if (active) timer = window.setTimeout(poll, 15000);
+    };
+
+    const initialLoad = window.setTimeout(() => { void poll(); }, 0);
     return () => {
+      active = false;
       window.clearTimeout(initialLoad);
-      window.clearInterval(intervalId);
+      window.clearTimeout(timer);
     };
   }, [fetchNotifications]);
 
