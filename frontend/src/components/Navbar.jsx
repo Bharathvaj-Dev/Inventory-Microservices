@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import apiClient from "../api/apiClient";
 
 const links = [
@@ -13,13 +13,16 @@ const links = [
 
 export default function Navbar() {
   const [unreadCount, setUnreadCount] = useState(0);
+  const location = useLocation();
 
   useEffect(() => {
+    if (location.pathname === "/notifications") return undefined;
+
     let active = true;
     let timer;
     const poll = async () => {
       try {
-        const response = await apiClient.get("/api/notifications", { timeout: 5000 });
+        const response = await apiClient.get("/api/notifications");
         if (active) {
           const items = Array.isArray(response.data) ? response.data : [];
           setUnreadCount(items.filter((item) => !item.isRead).length);
@@ -27,12 +30,12 @@ export default function Navbar() {
       } catch (error) {
         if (active) console.warn("Notification count unavailable:", error.response?.status ?? error.code);
       } finally {
-        if (active) timer = setTimeout(poll, 10000);
+        if (active) timer = setTimeout(poll, 15000);
       }
     };
     poll();
     return () => { active = false; clearTimeout(timer); };
-  }, []);
+  }, [location.pathname]);
 
   return <aside className="app-sidebar">
     <NavLink to="/" className="sidebar-brand">
