@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import apiClient from "../api/apiClient";
 import "./Notifications.css";
 
@@ -23,19 +23,50 @@ export default function Notifications() {
   const [filter, setFilter] = useState("ALL");
   const [actionId, setActionId] = useState(null);
   const [markingAll, setMarkingAll] = useState(false);
+  const requestInFlight = useRef(null);
+  const activeController = useRef(null);
 
   const fetchNotifications = useCallback(async (showRefresh = false) => {
     if (showRefresh) setRefreshing(true);
+
+    if (requestInFlight.current) {
+      try {
+        await requestInFlight.current;
+      } finally {
+        if (showRefresh) setRefreshing(false);
+      }
+      return;
+    }
+
+    const controller = new AbortController();
+    activeController.current = controller;
+
+    const request = (async () => {
+      try {
+        const response = await apiClient.get("/api/notifications", {
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setNotifications(Array.isArray(response.data) ? response.data : []);
+          setError("");
+        }
+      } catch (err) {
+        if (err.code !== "ERR_CANCELED" && !controller.signal.aborted) {
+          console.error(err);
+          setError("Unable to load notifications. Please check the API Gateway and try again.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    })();
+
+    requestInFlight.current = request;
     try {
-      const response = await apiClient.get("/api/notifications");
-      setNotifications(Array.isArray(response.data) ? response.data : []);
-      setError("");
-    } catch (err) {
-      console.error(err);
-      setError("Unable to load notifications. Please check the API Gateway and try again.");
+      await request;
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (requestInFlight.current === request) requestInFlight.current = null;
+      if (activeController.current === controller) activeController.current = null;
+      if (showRefresh) setRefreshing(false);
     }
   }, []);
 
@@ -53,6 +84,7 @@ export default function Notifications() {
       active = false;
       window.clearTimeout(initialLoad);
       window.clearTimeout(timer);
+      activeController.current?.abort();
     };
   }, [fetchNotifications]);
 
@@ -131,7 +163,7 @@ export default function Notifications() {
         <div className="notifications-panel-heading">
           <div>
             <h2>Recent activity</h2>
-            <p>Notifications refresh automatically every 10 seconds.</p>
+            <p>Notifications refresh automatically every 15 seconds.</p>
           </div>
           <div className="notification-filters" role="group" aria-label="Filter notifications">
             {[
