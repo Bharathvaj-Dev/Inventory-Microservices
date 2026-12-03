@@ -1248,7 +1248,7 @@ function TransactionPage({ type }) {
         await load();
       } else {
         const responseText = typeof response.data === "string" ? response.data : "";
-        const sagaId = responseText.match(/Saga ID:\\s*([a-f0-9-]+)/i)?.[1];
+        const sagaId = responseText.match(/Saga ID:\s*([a-f0-9-]+)/i)?.[1];
 
         if (sagaId) {
           setSuccess(`Sale request accepted. Tracking saga ${sagaId}...`);
